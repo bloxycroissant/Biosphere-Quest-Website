@@ -1389,12 +1389,19 @@ const detectSubjectKey = (rawSubject, rawLesson) => {
 };
 
 const resolveSubjectAndLessons = (initialSubject, initialLesson, gradeLevel) => {
-  const normalizedGrade = Math.min(6, Math.max(1, Number(gradeLevel) || 1));
+  const cardGrade =
+    (typeof initialLesson === "object" && (initialLesson?.grade || initialLesson?.gradeLevel)) ||
+    (typeof initialSubject === "object" && (initialSubject?.grade || initialSubject?.gradeLevel)) ||
+    gradeLevel;
+  const normalizedGrade = Math.min(6, Math.max(1, Number(cardGrade) || 1));
 
   const explicitSubject =
     typeof initialSubject === "string"
       ? initialSubject
-      : initialSubject?.subject || initialSubject?.subjectTitle || "";
+      : initialSubject?.subject ||
+        initialSubject?.subjectTitle ||
+        (typeof initialLesson === "object" && (initialLesson?.subject || initialLesson?.subjectTitle)) ||
+        "";
 
   const rawSubjTitle =
     typeof initialSubject === "string"
@@ -2221,15 +2228,23 @@ export default function InteractiveLessonViewer({
   onComplete,
   playSfx,
 }) {
+  const effectiveGrade = useMemo(() => {
+    const g =
+      (typeof initialLesson === "object" && (initialLesson?.grade || initialLesson?.gradeLevel)) ||
+      (typeof initialSubject === "object" && (initialSubject?.grade || initialSubject?.gradeLevel)) ||
+      gradeLevel;
+    return Math.min(6, Math.max(1, Number(g) || 1));
+  }, [initialSubject, initialLesson, gradeLevel]);
+
   const { subject, lessons, initialSelectedIndex } = useMemo(
-    () => resolveSubjectAndLessons(initialSubject, initialLesson, gradeLevel),
-    [initialSubject, initialLesson, gradeLevel]
+    () => resolveSubjectAndLessons(initialSubject, initialLesson, effectiveGrade),
+    [initialSubject, initialLesson, effectiveGrade]
   );
 
   const [selectedLessonIdx, setSelectedLessonIdx] = useState(initialSelectedIndex);
 
   const lesson = lessons[selectedLessonIdx] || lessons[0];
-  const storageKey = getStorageKey(gradeLevel, subject.title, lesson.title);
+  const storageKey = getStorageKey(effectiveGrade, subject.title, lesson.title);
 
   const bgmRef = useRef(null);
   const [bgmMuted, setBgmMuted] = useState(false);
@@ -2262,8 +2277,8 @@ export default function InteractiveLessonViewer({
   };
 
   const { topics, recapQuestions } = useMemo(
-    () => buildLessonContent(lesson, subject.title, gradeLevel),
-    [lesson, subject.title, gradeLevel]
+    () => buildLessonContent(lesson, subject.title, effectiveGrade),
+    [lesson, subject.title, effectiveGrade]
   );
 
   const [stage, setStage] = useState("topic_learn");
@@ -2292,7 +2307,7 @@ export default function InteractiveLessonViewer({
     setSelectedOption(null);
     setIsAnswered(false);
     setIsCorrect(false);
-  }, [initialSelectedIndex, initialLesson, subject.title, gradeLevel]);
+  }, [initialSelectedIndex, initialLesson, subject.title, effectiveGrade]);
 
   const handleSelectLessonTab = (idx, e) => {
     e?.stopPropagation();
@@ -3008,7 +3023,7 @@ export default function InteractiveLessonViewer({
                 letterSpacing: 0.4,
               }}
             >
-              {subject.icon} ALL {subject.title.toUpperCase()} LESSONS (GRADE {gradeLevel}) • {lessons.length} LESSONS
+              {subject.icon} ALL {subject.title.toUpperCase()} LESSONS (GRADE {effectiveGrade}) • {lessons.length} LESSONS
             </span>
             <span style={{ color: "#a5b8e8", fontSize: 11.5, fontWeight: 700 }}>
               Scroll / Tap Lesson →
@@ -3116,7 +3131,7 @@ export default function InteractiveLessonViewer({
                     marginBottom: 2,
                   }}
                 >
-                  {subject.icon} {subject.title} (Grade {gradeLevel})
+                  {subject.icon} {subject.title} (Grade {effectiveGrade})
                 </div>
                 <h2
                   style={{
