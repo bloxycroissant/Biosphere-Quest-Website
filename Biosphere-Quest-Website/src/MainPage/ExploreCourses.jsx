@@ -989,6 +989,23 @@ export default function ExploreCourses({ explorer, onEarnXp, playSfx }) {
         }}
       >
         <InteractiveLessonViewer
+          key={`${activeCourse.grade}-${activeCourse.subject}-${activeCourse.id}`}
+          gradeLevel={activeCourse.grade}
+          initialSubject={{
+            subject: activeCourse.subject,
+            subjectTitle: activeCourse.subject,
+            title: activeCourse.subject,
+            grade: activeCourse.grade,
+          }}
+          initialLesson={{
+            title: activeCourse.title,
+            meaning: activeCourse.desc,
+            example:
+              activeCourse.lessons?.[0]?.body ||
+              `${activeCourse.subject} Grade ${activeCourse.grade}: ${activeCourse.title}`,
+            grade: activeCourse.grade,
+            subject: activeCourse.subject,
+          }}
           course={activeCourse}
           explorer={explorer}
           stepIndex={stepIndex}
