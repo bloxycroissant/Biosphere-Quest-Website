@@ -33,11 +33,26 @@ const DEFAULT_EXPLORER = {
   xp: 100,
   level: 1,
   streak: 1,
+  isGuest: false,
+};
+
+const GUEST_EXPLORER = {
+  id: "guest-tester",
+  name: "Guest Explorer",
+  role: "student",
+  companion: "astro",
+  grade: 1,
+  favoriteWorld: "ocean",
+  xp: 100,
+  level: 1,
+  streak: 1,
+  isGuest: true,
 };
 
 export default function App() {
   const [screen, setScreen] = useState("splash");
   const [session, setSession] = useState(null);
+  const [isGuest, setIsGuest] = useState(false);
   const [explorer, setExplorer] = useState(DEFAULT_EXPLORER);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [xpToast, setXpToast] = useState(null);
@@ -128,6 +143,7 @@ export default function App() {
         xp: resolvedXp,
         level: resolvedLevel,
         streak: data.streak ?? prev.streak,
+        isGuest: false,
       }));
     } else {
       // Seed initial profile row if not yet created
@@ -145,7 +161,7 @@ export default function App() {
       if (upsertError) {
         console.error("Failed to create initial profile:", upsertError.message);
       }
-      setExplorer((prev) => ({ ...prev, id: user.id, name: starterName }));
+      setExplorer((prev) => ({ ...prev, id: user.id, name: starterName, isGuest: false }));
     }
   }, []);
 
@@ -175,6 +191,7 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
       setSession(currentSession);
       if (currentSession?.user) {
+        setIsGuest(false);
         fetchOrCreateProfile(currentSession.user);
       }
     });
@@ -187,11 +204,13 @@ export default function App() {
         setAuthNotice("");
         setScreen("newpassword");
       } else if (event === "SIGNED_IN" && newSession?.user) {
+        setIsGuest(false);
         setAuthNotice("");
         fetchOrCreateProfile(newSession.user);
         // Do not force home if user is in the wizard onboarding flow
         setScreen((prev) => (prev === "wizard" ? "wizard" : "home"));
       } else if (event === "SIGNED_OUT") {
+        setIsGuest(false);
         setExplorer(DEFAULT_EXPLORER);
         if (!hadExpiredLinkError) {
           setScreen("splash");
@@ -202,7 +221,22 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, [fetchOrCreateProfile]);
 
-  // Add XP and sync to Supabase
+  const handleGuestLogin = (customGuest) => {
+    playSfx("levelup");
+    const guestProfile = {
+      ...GUEST_EXPLORER,
+      ...(customGuest || {}),
+      id: "guest-tester",
+      isGuest: true,
+    };
+    setSession(null);
+    setIsGuest(true);
+    setAuthNotice("");
+    setExplorer(guestProfile);
+    setScreen("home");
+  };
+
+  // Add XP and sync to Supabase (skips Supabase write in Guest Mode)
   const addXp = async (amount = 50) => {
     playSfx("correct");
     const current = explorerRef.current;
@@ -217,6 +251,8 @@ export default function App() {
 
     setXpToast(`+${amount} XP Earned! ✨`);
     setTimeout(() => setXpToast(null), 2400);
+
+    if (isGuest || current.isGuest) return;
 
     const activeUserId = session?.user?.id || current.id;
     if (activeUserId) {
@@ -249,6 +285,8 @@ export default function App() {
 
     setExplorer(normalized);
 
+    if (isGuest || normalized.isGuest || prev.isGuest) return;
+
     const activeUserId = session?.user?.id || normalized.id || prev.id;
     if (activeUserId) {
       await queueProfileSave(async () => {
@@ -277,6 +315,7 @@ export default function App() {
     const current = explorerRef.current;
     const nextXp = (current.xp || 0) + (wizardData.starterXp || 100);
     const nextLevel = Math.floor(nextXp / 250) + 1;
+    const guestFlag = Boolean(wizardData.isGuest || isGuest || current.isGuest);
     const updated = {
       ...current,
       name: wizardData.name || current.name,
@@ -286,8 +325,14 @@ export default function App() {
       favoriteWorld: wizardData.favoriteWorld || current.favoriteWorld,
       xp: nextXp,
       level: nextLevel,
+      isGuest: guestFlag,
     };
     setExplorer(updated);
+    if (guestFlag) {
+      setIsGuest(true);
+      setScreen("home");
+      return;
+    }
 
     const activeUserId = session?.user?.id || updated.id;
     if (activeUserId) {
@@ -314,6 +359,14 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    if (isGuest || explorerRef.current.isGuest) {
+      setIsGuest(false);
+      setExplorer(DEFAULT_EXPLORER);
+      setAuthNotice("");
+      setScreen("splash");
+      return;
+    }
+
     await pendingSaveRef.current.catch(() => {});
 
     const latest = explorerRef.current;
@@ -407,6 +460,7 @@ export default function App() {
           onBackToSplash={() => setScreen("splash")}
           onComplete={handleWizardComplete}
           onNavigate={setScreen}
+          onGuestLogin={handleGuestLogin}
         />
       </>
     );
@@ -419,6 +473,7 @@ export default function App() {
         <Login
           onNavigate={setScreen}
           onLoginSuccess={() => setScreen("home")}
+          onGuestLogin={handleGuestLogin}
         />
       </>
     );
@@ -463,7 +518,7 @@ export default function App() {
         {renderAuthNotice()}
         <AboutUs
           onNavigate={setScreen}
-          onBack={() => setScreen(session ? "home" : "splash")}
+          onBack={() => setScreen(session || isGuest ? "home" : "splash")}
           playSfx={playSfx}
         />
       </>
@@ -560,7 +615,7 @@ export default function App() {
                 Biosphere Quest
               </div>
               <div style={{ fontSize: 10.5, color: "#94a3b8", fontWeight: 800 }}>
-                Lv. {explorer.level} • {explorer.xp} XP
+                Lv. {explorer.level} • {explorer.xp} XP {isGuest ? "• Guest" : ""}
               </div>
             </div>
           </div>
@@ -641,6 +696,22 @@ export default function App() {
 
           {/* Right Status: Streak, Sound Toggle & Auth Action */}
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {isGuest && (
+              <span
+                style={{
+                  background: "rgba(255, 223, 78, 0.16)",
+                  border: "1px solid rgba(255, 223, 78, 0.5)",
+                  color: "#ffdf4e",
+                  padding: "5px 10px",
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 900,
+                }}
+              >
+                🧪 GUEST MODE
+              </span>
+            )}
+
             <span
               style={{
                 display: "inline-flex",
@@ -711,6 +782,22 @@ export default function App() {
                 }}
               >
                 Log Out
+              </button>
+            ) : isGuest ? (
+              <button
+                onClick={handleLogout}
+                style={{
+                  background: "rgba(255, 223, 78, 0.18)",
+                  border: "1px solid rgba(255, 223, 78, 0.5)",
+                  color: "#ffdf4e",
+                  borderRadius: 10,
+                  padding: "6px 12px",
+                  fontSize: 12,
+                  fontWeight: 900,
+                  cursor: "pointer",
+                }}
+              >
+                Exit Guest
               </button>
             ) : (
               <button
