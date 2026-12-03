@@ -13,7 +13,7 @@ const LOGIN_SWIMMING_CREATURES = [
   { icon: "🦑", top: "77%", duration: 16, delay: 6, size: 26, reverse: true },
 ];
 
-export default function Login({ onNavigate, onLoginSuccess }) {
+export default function Login({ onNavigate, onLoginSuccess, onGuestLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -145,6 +145,35 @@ export default function Login({ onNavigate, onLoginSuccess }) {
     if (error) {
       setLoading(false);
       setErrorMsg(error.message);
+    }
+  };
+
+  const handleGuestLogin = () => {
+    setErrorMsg("");
+    const guestProfile = {
+      id: "guest-tester",
+      name: "Guest Explorer",
+      full_name: "Guest Explorer",
+      email: "guest@biospherequest.local",
+      role: "student",
+      companion: "astro",
+      grade: 1,
+      favoriteWorld: "ocean",
+      xp: 100,
+      level: 1,
+      streak: 1,
+      isGuest: true,
+    };
+
+    if (onGuestLogin) {
+      onGuestLogin(guestProfile);
+    } else {
+      onLoginSuccess?.({
+        user: null,
+        profile: guestProfile,
+        isGuest: true,
+      });
+      onNavigate?.("home");
     }
   };
 
@@ -424,6 +453,34 @@ export default function Login({ onNavigate, onLoginSuccess }) {
             Continue with Google
           </motion.button>
 
+          {/* Guest / Testing Mode Button */}
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            type="button"
+            onClick={handleGuestLogin}
+            disabled={loading}
+            style={{
+              width: "100%",
+              padding: "11px 14px",
+              borderRadius: 14,
+              border: "1.5px solid rgba(255, 223, 78, 0.45)",
+              background: "rgba(255, 223, 78, 0.12)",
+              color: "#ffdf4e",
+              fontWeight: 900,
+              fontSize: 13,
+              cursor: "pointer",
+              marginTop: 10,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+            }}
+          >
+            <span>🧪</span>
+            <span>Continue as Guest (Test Mode)</span>
+          </motion.button>
+
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
@@ -438,7 +495,7 @@ export default function Login({ onNavigate, onLoginSuccess }) {
               fontWeight: 900,
               fontSize: 13,
               cursor: "pointer",
-              marginTop: 12,
+              marginTop: 10,
               textAlign: "center",
             }}
           >
