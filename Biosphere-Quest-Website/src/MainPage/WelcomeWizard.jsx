@@ -105,6 +105,7 @@ export default function WelcomeWizard({
   onComplete,
   onBackToSplash,
   onNavigate,
+  onGuestLogin,
   musicController,
 }) {
   const [clickBursts, setClickBursts] = useState([]);
@@ -269,6 +270,29 @@ export default function WelcomeWizard({
         onNavigate("signup");
       } else {
         onComplete?.({ starterXp: 100 });
+      }
+    }, 240);
+  };
+
+  const handleGuestLaunch = (e) => {
+    e?.stopPropagation?.();
+    if (e?.currentTarget) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      spawnBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, ["🧪", "🚀", "✨", "⭐"]);
+    }
+    setTimeout(() => {
+      if (onGuestLogin) {
+        onGuestLogin();
+      } else {
+        onComplete?.({
+          name: "Guest Explorer",
+          role: "student",
+          companion: "astro",
+          grade: 1,
+          favoriteWorld: "ocean",
+          starterXp: 100,
+          isGuest: true,
+        });
       }
     }, 240);
   };
@@ -488,6 +512,28 @@ export default function WelcomeWizard({
           >
             <span>{isPlayingMusic ? "🎶" : "🔇"}</span>
             <span>{isPlayingMusic ? "Music: ON (Loop)" : "Music: OFF"}</span>
+          </motion.button>
+
+          <motion.button
+            whileHover={{ scale: 1.06, y: -2, boxShadow: "0 0 18px rgba(255, 223, 78, 0.35)" }}
+            whileTap={{ scale: 0.9 }}
+            onClick={handleGuestLaunch}
+            style={{
+              background: "rgba(255, 223, 78, 0.14)",
+              border: "1px solid rgba(255, 223, 78, 0.45)",
+              color: "#ffdf4e",
+              padding: "8px 16px",
+              borderRadius: 999,
+              fontSize: 13,
+              fontWeight: 900,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <span>🧪</span>
+            <span>Guest Mode</span>
           </motion.button>
 
           {onNavigate && (
@@ -909,6 +955,23 @@ export default function WelcomeWizard({
                 }}
               >
                 Get Started on Sign Up →
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.05, boxShadow: "0 0 24px rgba(255, 223, 78, 0.4)" }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleGuestLaunch}
+                style={{
+                  background: "rgba(255, 223, 78, 0.16)",
+                  border: "1.5px solid rgba(255, 223, 78, 0.55)",
+                  color: "#ffdf4e",
+                  padding: "12px 20px",
+                  borderRadius: 14,
+                  fontSize: 13.5,
+                  fontWeight: 900,
+                  cursor: "pointer",
+                }}
+              >
+                🧪 Try Guest Mode (Test)
               </motion.button>
               {onBackToSplash && (
                 <motion.button
