@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import GachaAnimationImmortal from "./GachaAnimationImmortal";
+import GachaAnimationImmortal from "../components/GachaAnimation/GachaAnimationImmortal";
 
 // Official Biosphere Quest Assets
 import logoImg from "../assets/BiosphereQuestAssets/Biosphere Quest Logo.png";
