@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import GachaAnimationImmortal from "./GachaAnimationImmortal";
 
 // Official Biosphere Quest Assets
 import logoImg from "../assets/BiosphereQuestAssets/Biosphere Quest Logo.png";
@@ -111,6 +112,7 @@ export default function WelcomeWizard({
   const [clickBursts, setClickBursts] = useState([]);
   const [activeNavTarget, setActiveNavTarget] = useState("");
   const [navFlash, setNavFlash] = useState(null);
+  const [showImmortalPreview, setShowImmortalPreview] = useState(false);
   const [isPlayingMusic, setIsPlayingMusic] = useState(
     musicController ? musicController.isPlaying : false
   );
@@ -295,6 +297,15 @@ export default function WelcomeWizard({
         });
       }
     }, 240);
+  };
+
+  const handleOpenImmortalPreview = (e) => {
+    e?.stopPropagation?.();
+    if (e?.currentTarget) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      spawnBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, ["✦", "👑", "✨", "⭐"]);
+    }
+    setShowImmortalPreview(true);
   };
 
   return (
@@ -512,6 +523,29 @@ export default function WelcomeWizard({
           >
             <span>{isPlayingMusic ? "🎶" : "🔇"}</span>
             <span>{isPlayingMusic ? "Music: ON (Loop)" : "Music: OFF"}</span>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.06, y: -2, boxShadow: "0 0 20px rgba(253, 224, 71, 0.45)" }}
+            whileTap={{ scale: 0.9 }}
+            onClick={handleOpenImmortalPreview}
+            style={{
+              background: "rgba(245, 158, 11, 0.16)",
+              border: "1px solid rgba(253, 224, 71, 0.55)",
+              color: "#fef08a",
+              padding: "8px 14px",
+              borderRadius: 999,
+              fontSize: 12.5,
+              fontWeight: 900,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <span>✦</span>
+            <span>Immortal Pull</span>
           </motion.button>
 
           <motion.button
@@ -973,6 +1007,24 @@ export default function WelcomeWizard({
               >
                 🧪 Try Guest Mode (Test)
               </motion.button>
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.05, boxShadow: "0 0 24px rgba(253, 224, 71, 0.35)" }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleOpenImmortalPreview}
+                style={{
+                  background: "rgba(245, 158, 11, 0.16)",
+                  border: "1.5px solid rgba(253, 224, 71, 0.55)",
+                  color: "#fef08a",
+                  padding: "12px 20px",
+                  borderRadius: 14,
+                  fontSize: 13.5,
+                  fontWeight: 900,
+                  cursor: "pointer",
+                }}
+              >
+                ✦ Preview GachaAnimationImmortal
+              </motion.button>
               {onBackToSplash && (
                 <motion.button
                   whileHover={{ scale: 1.04 }}
@@ -1389,6 +1441,67 @@ export default function WelcomeWizard({
           </div>
         </footer>
       </div>
+
+      {/* ✦ GachaAnimationImmortal Preview Modal */}
+      <AnimatePresence>
+        {showImmortalPreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowImmortalPreview(false);
+            }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 90,
+              background: "rgba(3, 6, 16, 0.85)",
+              backdropFilter: "blur(10px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 18,
+              cursor: "default",
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "100%",
+                maxWidth: 820,
+                position: "relative",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowImmortalPreview(false)}
+                style={{
+                  position: "absolute",
+                  top: -42,
+                  right: 0,
+                  background: "rgba(15, 23, 42, 0.9)",
+                  border: "1px solid rgba(253, 224, 71, 0.45)",
+                  color: "#fef08a",
+                  borderRadius: 10,
+                  padding: "6px 12px",
+                  fontSize: 12,
+                  fontWeight: 900,
+                  cursor: "pointer",
+                }}
+              >
+                ✕ Close Preview
+              </button>
+
+              <GachaAnimationImmortal
+                onComplete={() => setShowImmortalPreview(false)}
+                onSkip={() => {}}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
